@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>妙趣横生的AUC王国：从直觉到动态魔法</title>
+    <style>
+        :root{
+            --bg:#ffffff;
+            --text:#1a1a1a;
+            --muted:#6b7280;
+            --accent:#7c3aed;
+            --accent-2:#0ea5e9;
+            --accent-3:#10b981;
+            --border:#e5e7eb;
+            --toc-bg:#fafafa;
+            --shadow:0 10px 30px rgba(0,0,0,0.08);
+        }
+        html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family: ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;}
+        .container{max-width:1200px;margin:0 auto;padding:24px;}
+
+        /* Ornate header */
+        header.hero{
+            background: linear-gradient(180deg, rgba(124,58,237,0.06), rgba(14,165,233,0.06));
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+        header.hero:before, header.hero:after{
+            content:""; position:absolute; inset:auto -80px -80px auto; width:200px; height:200px; border-radius:50%;
+            background: radial-gradient(circle at 30% 30%, rgba(124,58,237,0.18), transparent 60%);
+            filter: blur(10px);
+        }
+        header.hero:after{ inset: -80px auto auto -80px; background: radial-gradient(circle at 70% 70%, rgba(14,165,233,0.18), transparent 60%);}
+        .title{
+            font-size: clamp(28px, 5vw, 48px);
+            line-height: 1.15;
+            margin: 0 0 8px 0;
+            letter-spacing: 0.5px;
+            text-shadow: 0 2px 0 rgba(124,58,237,0.12);
+        }
+        .subtitle{margin:0;color:var(--muted);font-size: clamp(14px, 2vw, 18px)}
+
+        /* Layout */
+        .grid{
+            display:grid;
+            grid-template-columns: 300px 1fr;
+            gap:24px;
+            margin-top:24px;
+        }
+        @media (max-width: 900px){
+            .grid{grid-template-columns: 1fr}
+        }
+
+        /* TOC */
+        nav.toc{
+            position: relative;
+            background: var(--toc-bg);
+            border:1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: var(--shadow);
+            max-height: calc(100vh - 120px);
+            overflow:auto;
+        }
+        .toc h3{margin:0 0 12px 0; font-size:16px; letter-spacing: 1px; color: var(--accent);}
+        .toc ul{list-style:none; padding:0; margin:0}
+        .toc li{margin:8px 0}
+        .toc a{display:block; text-decoration:none; color:var(--text); border-left:3px solid transparent; padding:8px 10px; border-radius: 8px; transition: all .2s ease}
+        .toc a:hover{background:#ffffff;border-left-color: var(--accent-2)}
+        .toc a.active{background:#ffffff;border-left-color: var(--accent); color:var(--accent)}
+
+        /* Content cards */
+        .card{
+            background:#ffffff;
+            border:1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: var(--shadow);
+        }
+        .section-title{margin:0 0 12px 0; font-size: 22px; color: var(--accent)}
+        .section-sub{margin:2px 0 16px 0; color:var(--muted)}
+        p{line-height:1.85; margin: 10px 0}
+        .callout{border-left: 4px solid var(--accent-3); background: linear-gradient(90deg, rgba(16,185,129,0.08), transparent); padding: 12px 14px; border-radius: 10px;}
+
+        /* Two-column within sections */
+        .columns{display:grid; grid-template-columns: 1fr 1fr; gap: 18px}
+        @media (max-width: 900px){.columns{grid-template-columns:1fr}}
+
+        /* Table/metrics */
+        .metrics{display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:10px; margin-top:10px}
+        .metric{background:linear-gradient(180deg, #fff, #fafafa); border:1px solid var(--border); border-radius:12px; padding:12px; text-align:center}
+        .metric .k{font-weight:700; font-size:20px}
+        .metric .v{color:var(--muted)}
+
+        /* Demo area */
+        .demo{display:grid; grid-template-columns: 1.2fr 0.8fr; gap:18px}
+        @media (max-width: 1100px){.demo{grid-template-columns:1fr}}
+        .panel{background:#fff;border:1px solid var(--border); border-radius:14px; padding:16px}
+        .panel h4{margin:0 0 8px 0}
+        .slider{width:100%}
+        canvas{width:100%; height:360px; background: linear-gradient(180deg, #fcfcff, #f8faff); border:1px dashed #e2e8f0; border-radius:12px}
+        .legend{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:6px 0}
+        .dot{width:10px; height:10px; border-radius:50%}
+        .dot.p{background: var(--accent)}
+        .dot.n{background: var(--accent-2)}
+        .dot.auc{background: var(--accent-3)}
+
+        .footer-note{color:var(--muted); font-size: 13px; margin-top: 12px}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="hero card">
+            <h1 class="title">妙趣横生的AUC王国：从直觉到动态魔法</h1>
+            <p class="subtitle">白色画布上的缤纷曲线：一次把AUC讲“活”的旅程</p>
+        </header>
+
+        <div class="grid">
+            <nav class="toc" id="toc">
+                <h3>目录</h3>
+                <ul>
+                    <li><a href="#sec-why">1. 案例背景与实际应用</a></li>
+                    <li><a href="#sec-basic">2. 基础理解：什么是AUC？</a></li>
+                    <li><a href="#sec-deep">3. 深入理解：ROC、阈值与面积</a></li>
+                    <li><a href="#sec-pros-cons">4. 优点与局限</a></li>
+                    <li><a href="#sec-demo">5. 动态演示：一起画出AUC</a></li>
+                    <li><a href="#sec-notes">6. 结语与延伸阅读</a></li>
+                </ul>
+            </nav>
+
+            <main>
+                <section id="sec-why" class="card">
+                    <h2 class="section-title">案例背景与实际应用</h2>
+                    <p class="section-sub">当我们需要对“好/坏”“正/负”的对象做排序与筛选，AUC就像一把测量“排序功力”的魔法尺。</p>
+                    <div class="columns">
+                        <div>
+                            <p>想象你是反欺诈领域的侦探，要把交易分为“正常”与“可疑”。模型会给每笔交易一个“可疑分数”。我们不能只看一个阈值下的好坏——不同业务时刻、不同策略预算下，阈值会调来调去。AUC（Area Under the ROC Curve）衡量的是：<strong>在所有可能阈值下，模型把正样本排在负样本前面的能力</strong>。</p>
+                            <div class="callout">
+                                AUC越高，说明无论阈值如何变化，模型整体排序越稳健、越能把真正的“可疑”排在前面。
+                            </div>
+                        </div>
+                        <div>
+                            <ul>
+                                <li><strong>医学影像</strong>：筛查肿瘤病灶，比较不同算法的整体识别能力。</li>
+                                <li><strong>风控反欺诈</strong>：不同季度预算与容忍度下，策略阈值可变，但AUC能稳定比较模型质量。</li>
+                                <li><strong>推荐排序</strong>：点击/转化预估中，AUC刻画整体排序是否把“更可能”的排在前列。</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="sec-basic" class="card">
+                    <h2 class="section-title">基础理解：什么是AUC？</h2>
+                    <p class="section-sub">AUC = ROC曲线下的面积；ROC以“召回-误报”两种维度刻画阈值变化下的权衡。</p>
+                    <div class="columns">
+                        <div>
+                            <p><strong>ROC曲线</strong>以横轴FPR（False Positive Rate，负类被误判为正类的比例）为0→1，纵轴TPR（True Positive Rate，真正例被识别出来的比例）为0→1。当我们让阈值从高到低滑动，模型就从“很苛刻”变成“很宽松”，便得到一条从(0,0)到(1,1)的曲线。</p>
+                            <p><strong>AUC</strong>是这条曲线与横轴之间的面积，取值范围通常在0.5到1之间（随机猜测约0.5，完美分类接近1）。它反映模型整体把正例分数压过负例分数的概率。</p>
+                        </div>
+                        <div>
+                            <div class="metrics">
+                                <div class="metric"><div class="k">TPR</div><div class="v">TP / (TP + FN)</div></div>
+                                <div class="metric"><div class="k">FPR</div><div class="v">FP / (FP + TN)</div></div>
+                                <div class="metric"><div class="k">AUC≈</div><div class="v">∫ TPR dFPR</div></div>
+                                <div class="metric"><div class="k">范围</div><div class="v">0.5 ~ 1.0</div></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="sec-deep" class="card">
+                    <h2 class="section-title">深入理解：ROC、阈值与面积</h2>
+                    <p class="section-sub">把“阈值的旅程”想象成在坐标系里散步，步步为营地积累出一块面积。</p>
+                    <p>当我们降低阈值，更多样本被判为正类：TPR会上升，但FPR也可能上升。ROC曲线就是记录阈值变化带来的(FPR, TPR)足迹。AUC通过把所有小步的“竖向高度”（TPR）累积在横向位移（FPR）上，得到一块面积。</p>
+                    <p>从概率角度看，AUC等于：<em>随机抽一对(正例, 负例)，正例分数高于负例分数的概率</em>。这使AUC对“排序整体性”非常敏感，却不依赖任何固定阈值。</p>
+                </section>
+
+                <section id="sec-pros-cons" class="card">
+                    <h2 class="section-title">优点与局限</h2>
+                    <div class="columns">
+                        <div>
+                            <h3>优点</h3>
+                            <ul>
+                                <li>不依赖单一阈值，稳健比较模型。</li>
+                                <li>刻画排序能力，抗样本不均衡更稳定。</li>
+                                <li>对不同业务成本下的策略更通用。</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h3>局限</h3>
+                            <ul>
+                                <li>未显式建模不同错误的代价差异。</li>
+                                <li>可能与业务关键阈值处的表现不一致。</li>
+                                <li>当正负分布高度重叠时解释难度变大。</li>
+                            </ul>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="sec-demo" class="card">
+                    <h2 class="section-title">动态演示：一起画出AUC</h2>
+                    <p class="section-sub">拖动阈值，观察混淆矩阵、当前点(FPR,TPR)、以及整条ROC曲线与面积。</p>
+                    <div class="demo">
+                        <div class="panel">
+                            <h4>ROC画布</h4>
+                            <div class="legend">
+                                <div class="dot auc"></div><span>AUC面积</span>
+                                <div class="dot p"></div><span>当前点 (FPR, TPR)</span>
+                            </div>
+                            <canvas id="rocCanvas" width="800" height="460"></canvas>
+                            <div class="footer-note">坐标：横轴FPR (0→1)，纵轴TPR (0→1)。灰色网格辅助观察。</div>
+                        </div>
+                        <div class="panel">
+                            <h4>阈值与指标</h4>
+                            <label>阈值：<span id="thresholdLabel">0.50</span></label>
+                            <input id="threshold" class="slider" type="range" min="0" max="1" step="0.01" value="0.50" />
+
+                            <div class="metrics" style="margin-top:12px">
+                                <div class="metric"><div class="k" id="kTP">TP</div><div class="v" id="vTP">-</div></div>
+                                <div class="metric"><div class="k" id="kFP">FP</div><div class="v" id="vFP">-</div></div>
+                                <div class="metric"><div class="k" id="kTN">TN</div><div class="v" id="vTN">-</div></div>
+                                <div class="metric"><div class="k" id="kFN">FN</div><div class="v" id="vFN">-</div></div>
+                            </div>
+
+                            <div class="metrics" style="margin-top:10px">
+                                <div class="metric"><div class="k">TPR</div><div class="v" id="vTPR">-</div></div>
+                                <div class="metric"><div class="k">FPR</div><div class="v" id="vFPR">-</div></div>
+                                <div class="metric"><div class="k">AUC</div><div class="v" id="vAUC">-</div></div>
+                                <div class="metric"><div class="k">样本</div><div class="v" id="vN">-</div></div>
+                            </div>
+
+                            <div style="margin-top:12px">
+                                <button id="btnShuffle">重新生成数据</button>
+                                <button id="btnAnimate">阈值自动巡游</button>
+                            </div>
+                            <p class="footer-note">数据为可控的正负样本分布（正例分数偏高，负例偏低），用于演示。</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section id="sec-notes" class="card">
+                    <h2 class="section-title">结语与延伸阅读</h2>
+                    <p>当你把阈值当作滑块，AUC就从抽象名词变成可触摸的面积。想继续探索？可对比PR曲线（Precision-Recall）、代价敏感评估、以及不同样本不均衡场景下的指标选择。</p>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Utility to build synthetic data and compute ROC/AUC
+        const rnd = (seed => () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296)(42);
+
+        function generateScores(numPos = 120, numNeg = 180){
+            const positives = []; // higher scores
+            const negatives = []; // lower scores
+            for(let i=0;i<numPos;i++){
+                // Mix of two beta-like shapes via power transforms
+                const u = Math.pow(rnd(), 0.6); // skew high
+                const jitter = (rnd()-0.5)*0.06;
+                positives.push(Math.min(1, Math.max(0, u + jitter)));
+            }
+            for(let i=0;i<numNeg;i++){
+                const u = Math.pow(rnd(), 1.8); // skew low
+                const jitter = (rnd()-0.5)*0.06;
+                negatives.push(Math.min(1, Math.max(0, u + jitter)));
+            }
+            return {positives, negatives};
+        }
+
+        function confusionAtThreshold(data, thr){
+            let TP=0, FP=0, TN=0, FN=0;
+            for(const s of data.positives){ if(s>=thr) TP++; else FN++; }
+            for(const s of data.negatives){ if(s>=thr) FP++; else TN++; }
+            const TPR = TP / Math.max(1, (TP+FN));
+            const FPR = FP / Math.max(1, (FP+TN));
+            return {TP, FP, TN, FN, TPR, FPR};
+        }
+
+        function rocCurve(data, steps=200){
+            const points = [];
+            for(let i=0;i<=steps;i++){
+                const thr = i/steps; // from 0 to 1
+                const {TPR,FPR} = confusionAtThreshold(data, thr);
+                points.push({x:FPR, y:TPR});
+            }
+            // sort by x just in case
+            points.sort((a,b)=>a.x-b.x);
+            return points;
+        }
+
+        function aucFromROC(points){
+            // trapezoidal integration over sorted x
+            let area = 0;
+            for(let i=1;i<points.length;i++){
+                const x0=points[i-1].x, y0=points[i-1].y;
+                const x1=points[i].x,   y1=points[i].y;
+                const dx = Math.max(0, x1-x0);
+                area += dx * (y0 + y1) / 2;
+            }
+            return area;
+        }
+
+        // Canvas drawing
+        function drawROC(canvas, points, highlight, auc){
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            // clear
+            ctx.clearRect(0,0,w,h);
+
+            // margins
+            const m = {l:60, r:20, t:20, b:50};
+            const W = w - m.l - m.r;
+            const H = h - m.t - m.b;
+
+            const toX = (x)=> m.l + x*W;
+            const toY = (y)=> m.t + (1-y)*H;
+
+            // grid
+            ctx.strokeStyle = '#e5e7eb';
+            ctx.lineWidth = 1;
+            for(let i=0;i<=10;i++){
+                const gx = m.l + (i/10)*W;
+                const gy = m.t + (i/10)*H;
+                // vertical
+                ctx.beginPath(); ctx.moveTo(gx, m.t); ctx.lineTo(gx, m.t+H); ctx.stroke();
+                // horizontal
+                ctx.beginPath(); ctx.moveTo(m.l, gy); ctx.lineTo(m.l+W, gy); ctx.stroke();
+            }
+
+            // axes
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(m.l, m.t+H); ctx.lineTo(m.l+W, m.t+H); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(m.l, m.t+H); ctx.lineTo(m.l, m.t); ctx.stroke();
+
+            // labels
+            ctx.fillStyle = '#475569';
+            ctx.font = '12px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto';
+            ctx.fillText('FPR →', m.l+W-36, m.t+H+30);
+            ctx.save();
+            ctx.translate(m.l-40, m.t+10);
+            ctx.rotate(-Math.PI/2);
+            ctx.fillText('TPR →', 0, 0);
+            ctx.restore();
+
+            // random baseline (diagonal)
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.setLineDash([4,4]);
+            ctx.beginPath();
+            ctx.moveTo(toX(0), toY(0));
+            ctx.lineTo(toX(1), toY(1));
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // AUC fill
+            ctx.beginPath();
+            ctx.moveTo(toX(points[0].x), toY(0));
+            for(const p of points){ ctx.lineTo(toX(p.x), toY(p.y)); }
+            ctx.lineTo(toX(points[points.length-1].x), toY(0));
+            ctx.closePath();
+            const grd = ctx.createLinearGradient(m.l, m.t, m.l, m.t+H);
+            grd.addColorStop(0, 'rgba(16,185,129,0.25)');
+            grd.addColorStop(1, 'rgba(16,185,129,0.06)');
+            ctx.fillStyle = grd;
+            ctx.fill();
+
+            // ROC curve
+            ctx.strokeStyle = '#7c3aed';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(toX(points[0].x), toY(points[0].y));
+            for(const p of points){ ctx.lineTo(toX(p.x), toY(p.y)); }
+            ctx.stroke();
+
+            // highlight current point
+            if(highlight){
+                const hx = toX(highlight.x);
+                const hy = toY(highlight.y);
+                ctx.fillStyle = '#7c3aed';
+                ctx.beginPath(); ctx.arc(hx, hy, 5, 0, Math.PI*2); ctx.fill();
+                // helper lines
+                ctx.strokeStyle = 'rgba(124,58,237,0.35)';
+                ctx.setLineDash([3,3]);
+                ctx.beginPath(); ctx.moveTo(hx, m.t+H); ctx.lineTo(hx, hy); ctx.lineTo(m.l, hy); ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // AUC label box
+            const box = {x: m.l+W-140, y: m.t+12, w: 120, h: 40};
+            ctx.fillStyle = 'rgba(255,255,255,0.85)';
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(box.x, box.y, box.w, box.h, 8);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 14px ui-sans-serif, system-ui';
+            ctx.fillText('AUC = ' + auc.toFixed(3), box.x+12, box.y+24);
+        }
+
+        // Polyfill for roundRect on older canvases
+        if(!CanvasRenderingContext2D.prototype.roundRect){
+            CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r){
+                const ctx = this; r = Math.min(r, w/2, h/2);
+                ctx.beginPath();
+                ctx.moveTo(x+r, y);
+                ctx.arcTo(x+w, y, x+w, y+h, r);
+                ctx.arcTo(x+w, y+h, x, y+h, r);
+                ctx.arcTo(x, y+h, x, y, r);
+                ctx.arcTo(x, y, x+w, y, r);
+                ctx.closePath();
+                return this;
+            }
+        }
+
+        // Scrollspy for TOC
+        function setupScrollSpy(){
+            const links = Array.from(document.querySelectorAll('#toc a'));
+            const map = new Map(links.map(a=>[a.getAttribute('href').slice(1), a]));
+            const obs = new IntersectionObserver(entries=>{
+                entries.forEach(e=>{
+                    if(e.isIntersecting){
+                        const id = e.target.id;
+                        links.forEach(l=>l.classList.remove('active'));
+                        const a = map.get(id); if(a) a.classList.add('active');
+                    }
+                })
+            },{rootMargin: '-30% 0px -60% 0px', threshold: 0.01});
+            document.querySelectorAll('main section[id]').forEach(sec=>obs.observe(sec));
+        }
+
+        // Main interactive setup
+        let data, points, auc, animTimer=null, animDir=1;
+
+        function refresh(thr){
+            const canvas = document.getElementById('rocCanvas');
+            const {TP,FP,TN,FN,TPR,FPR} = confusionAtThreshold(data, thr);
+            document.getElementById('vTP').textContent = TP;
+            document.getElementById('vFP').textContent = FP;
+            document.getElementById('vTN').textContent = TN;
+            document.getElementById('vFN').textContent = FN;
+            document.getElementById('vTPR').textContent = TPR.toFixed(3);
+            document.getElementById('vFPR').textContent = FPR.toFixed(3);
+            document.getElementById('vAUC').textContent = auc.toFixed(3);
+            document.getElementById('vN').textContent = data.positives.length + data.negatives.length;
+            drawROC(canvas, points, {x:FPR, y:TPR}, auc);
+        }
+
+        function rebuild(){
+            data = generateScores();
+            points = rocCurve(data);
+            auc = aucFromROC(points);
+        }
+
+        function setThreshold(thr){
+            const slider = document.getElementById('threshold');
+            slider.value = thr.toFixed(2);
+            document.getElementById('thresholdLabel').textContent = (+slider.value).toFixed(2);
+            refresh(+slider.value);
+        }
+
+        function startAnimation(){
+            if(animTimer) return; // already running
+            animDir = 1;
+            animTimer = setInterval(()=>{
+                const slider = document.getElementById('threshold');
+                let v = +slider.value + animDir*0.01;
+                if(v>=1){ v=1; animDir=-1; }
+                if(v<=0){ v=0; animDir=1; }
+                setThreshold(v);
+            }, 40);
+        }
+
+        function stopAnimation(){
+            if(animTimer){ clearInterval(animTimer); animTimer=null; }
+        }
+
+        window.addEventListener('load', ()=>{
+            setupScrollSpy();
+            rebuild();
+            const slider = document.getElementById('threshold');
+            slider.addEventListener('input', e=>{
+                document.getElementById('thresholdLabel').textContent = (+e.target.value).toFixed(2);
+                refresh(+e.target.value);
+            });
+            document.getElementById('btnShuffle').addEventListener('click', ()=>{
+                stopAnimation();
+                rebuild();
+                refresh(+slider.value);
+            });
+            const btnAnim = document.getElementById('btnAnimate');
+            btnAnim.addEventListener('click', ()=>{
+                if(animTimer){ stopAnimation(); btnAnim.textContent='阈值自动巡游'; }
+                else { startAnimation(); btnAnim.textContent='停止巡游'; }
+            });
+            refresh(+slider.value);
+        });
+    </script>
+</body>
+</html>
+
+ 
